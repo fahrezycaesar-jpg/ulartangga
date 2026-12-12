@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ular Tangga Online</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#182033;background:#f3f5fb}
+*{box-sizing:border-box}body{margin:0;padding:18px}
+.wrap{max-width:1050px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+h1{font-size:25px;margin:0}.muted{color:#68738a;font-size:14px}
+.card{background:#fff;border:1px solid #e2e7f0;border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 5px 18px #1d2b4810}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:150px}
+input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #d6ddeb}
+input{width:100%;background:#fff}button{cursor:pointer;background:#263b70;color:white;border:0;font-weight:700}
+button.secondary{background:#e9edf7;color:#263b70}button.danger{background:#b42332}
+button:disabled{opacity:.45;cursor:not-allowed}
+.hidden{display:none!important}.status{padding:8px 12px;border-radius:99px;background:#eaf7ef;color:#17663a;font-size:13px}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.player{padding:10px;border:1px solid #e2e7f0;border-radius:12px;display:flex;justify-content:space-between;gap:6px}
+.board{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:12px}
+.cell{min-height:55px;border-radius:8px;background:#edf1fa;padding:5px;position:relative;font-size:11px;color:#526079}
+.cell:nth-child(4n){background:#e1eafa}.cell b{display:block}
+.tokens{display:flex;gap:2px;flex-wrap:wrap;margin-top:4px}.token{width:12px;height:12px;border-radius:50%;border:1px solid #fff}
+.chatbox{height:180px;overflow:auto;background:#f6f8fc;border-radius:10px;padding:10px}
+.msg{margin:6px 0;font-size:14px}.msg b{color:#263b70}
+#toast{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);background:#b42332;color:white;padding:16px 22px;border-radius:12px;font-weight:bold;z-index:5;text-align:center;box-shadow:0 8px 30px #0003}
+@media(max-width:600px){body{padding:10px}.cell{min-height:38px;font-size:9px}.top{align-items:flex-start}.board{gap:2px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div><h1>🐍 Ular Tangga Online</h1><div class="muted">Main bersama teman dalam satu room</div></div><span id="connection" class="status">Menghubungkan...</span></div>
+
+  <section id="home" class="card">
+    <h2>Masuk permainan</h2>
+    <div class="row"><input id="name" maxlength="18" placeholder="Nama pemain"><button id="create">Buat Room</button></div>
+    <div class="row" style="margin-top:10px"><input id="roomInput" maxlength="8" placeholder="Masukkan ID Room"><button id="join">Gabung Room</button></div>
+    <p id="homeError" class="muted"></p>
+  </section>
+
+  <section id="lobby" class="hidden">
+    <div class="card">
+      <div class="row" style="align-items:center"><div><h2 style="margin:0">Room <span id="roomCode"></span></h2><div class="muted">Bagikan ID ini kepada teman.</div></div><button id="copyRoom" class="secondary">Salin ID</button></div>
+      <p id="lobbyNotice" class="muted">Menunggu pemain bergabung...</p>
+      <h3>Pemain <span id="count">0</span>/8</h3><div id="players" class="players"></div>
+      <div class="row" style="margin-top:14px"><button id="start" disabled>Mulai permainan</button><button id="leave" class="danger">Keluar Room</button></div>
+      <p class="muted">Pembuat room menjadi ADMIN. Minimal 2 pemain untuk mulai.</p>
+    </div>
+    <div class="card">
+      <h3>💬 Chat Room</h3><div id="chat" class="chatbox" aria-live="polite"></div>
+      <form id="chatForm" class="row" style="margin-top:10px"><input id="chatText" maxlength="180" placeholder="Tulis pesan..."><button>Kirim</button></form>
+    </div>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="card">
+      <div class="row" style="align-items:center"><div><h2 style="margin:0">Permainan</h2><div id="turnInfo" class="muted">Menunggu giliran...</div></div><button id="roll">🎲 Lempar dadu</button><button id="pause" class="secondary hidden">Jeda</button></div>
+      <div id="board" class="board"></div>
+      <p id="gameMessage" class="muted"></p>
+      <div id="gamePlayers" class="players"></div>
+    </div>
+    <div class="card"><h3>💬 Chat Room</h3><div id="gameChat" class="chatbox"></div><form id="gameChatForm" class="row" style="margin-top:10px"><input id="gameChatText" maxlength="180" placeholder="Tulis pesan..."><button>Kirim</button></form></div>
+  </section>
+</div>
+<div id="toast" class="hidden"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBOmAC8MRJ8QZ4Y-HWNRCz_T73_fq0N-ZA",
+  authDomain: "ular-tangga-online-3283a.firebaseapp.com",
+  databaseURL: "https://ular-tangga-online-3283a-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ular-tangga-online-3283a",
+  storageBucket: "ular-tangga-online-3283a.firebasestorage.app",
+  messagingSenderId: "912004549369",
+  appId: "1:912004549369:web:4bc39a261e98dfe3dff028"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(), db=firebase.database();
+const $=id=>document.getElementById(id);
+let uid=null, roomId=null, roomRef=null, roomData=null, unsub=[], presenceRef=null;
+const colors=['#e34b58','#3979d8','#28a36a','#e2a52e','#8a55c2','#e47735','#269eaa','#d65b9b'];
+function show(id){['home','lobby','game'].forEach(x=>$(x).classList.toggle('hidden',x!==id))}
+function say(text){$('homeError').textContent=text}
+function toast(text){$('toast').textContent=text;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2800)}
+function cleanName(){return $('name').value.trim().slice(0,18)}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function playerList(){return Object.entries(roomData?.players||{}).map(([id,p])=>({id,...p})).filter(p=>!p.kicked)}
+function isAdmin(){return roomData?.admin===uid}
+function renderPlayers(){
+ const ps=playerList();$('count').textContent=ps.length;
+ $('players').innerHTML=ps.map(p=>`<div class="player"><span>${p.name}${p.id===roomData.admin?' 👑':''}<br><small>${p.online?'🟢 ONLINE':'⚪ OFFLINE'}</small></span>${isAdmin()&&p.id!==uid?`<button class="danger" data-kick="${p.id}" style="padding:6px 9px">Keluarkan</button>`:''}</div>`).join('');
+ $('players').querySelectorAll('[data-kick]').forEach(b=>b.onclick=()=>kick(b.dataset.kick));
+ $('start').disabled=!(isAdmin()&&ps.length>=2&&!roomData.started);
+ $('start').textContent=roomData.started?'Permainan dimulai':'Mulai permainan';
+ $('lobbyNotice').textContent=ps.length<2?'Menunggu minimal 1 teman bergabung.':'Pemain cukup. Admin bisa memulai permainan.';
+}
+function renderChat(){
+ const msgs=Object.values(roomData?.messages||{}).sort((a,b)=>(a.time||0)-(b.time||0));
+ const html=msgs.slice(-60).map(m=>`<div class="msg"><b>${escapeHtml(m.name||'Pemain')}:</b> ${escapeHtml(m.text||'')}</div>`).join('');
+ $('chat').innerHTML=html;$('gameChat').innerHTML=html;$('chat').scrollTop=$('chat').scrollHeight;$('gameChat').scrollTop=$('gameChat').scrollHeight;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderGame(){
+ const ps=playerList(), state=roomData.state||{}, order=state.order||ps.map(p=>p.id), current=order[state.turnIndex||0], cp=ps.find(p=>p.id===current);
+ $('turnInfo').textContent=state.paused?'Permainan dijeda':`Giliran: ${cp?.name||'-'}`;
+ $('roll').disabled=state.paused||current!==uid||!!state.winner;
+ $('pause').classList.toggle('hidden',!isAdmin());$('pause').textContent=state.paused?'Lanjutkan':'Jeda';
+ $('gameMessage').textContent=state.winner?`${ps.find(p=>p.id===state.winner)?.name||'Pemain'} menang!`:state.lastMessage||'Lempar dadu saat giliranmu.';
+ const positions=state.positions||{};
+ const cells=[];
+ for(let n=100;n>=1;n--){const occupants=ps.filter(p=>(positions[p.id]||0)===n);cells.push(`<div class="cell"><b>${n}</b><div class="tokens">${occupants.map(p=>`<span class="token" title="${escapeHtml(p.name)}" style="background:${colors[ps.findIndex(x=>x.id===p.id)%8]}"></span>`).join('')}</div></div>`)}
+ $('board').innerHTML=cells.join('');
+ $('gamePlayers').innerHTML=ps.map((p,i)=>`<div class="player"><span><span class="token" style="display:inline-block;background:${colors[i]}"></span> ${escapeHtml(p.name)}<br><small>Posisi: ${positions[p.id]||0}</small></span></div>`).join('');
+}
+function subscribe(){
+ roomRef=db.ref('rooms/'+roomId);
+ roomRef.on('value',snap=>{
+  roomData=snap.val();if(!roomData){toast('Room sudah tidak tersedia.');exitRoom(false);return}
+  if(roomData.players?.[uid]?.kicked){toast('Kamu dikeluarkan admin.');exitRoom(false);return}
+  $('roomCode').textContent=roomId;renderPlayers();renderChat();
+  if(roomData.started){show('game');renderGame()}else show('lobby');
+  const old=window._lastPlayers||{};Object.entries(roomData.players||{}).forEach(([id,p])=>{if(old[id]?.online&&!p.online)toast(`PEMAIN ${p.name} KELUAR DARI GAME`)});window._lastPlayers=roomData.players||{};
+ });
+}
+async function enterRoom(id){
+ roomId=id;presenceRef=db.ref(`rooms/${id}/players/${uid}`);
+ await presenceRef.update({online:true,lastSeen:firebase.database.ServerValue.TIMESTAMP});
+ presenceRef.onDisconnect().update({online:false,lastSeen:firebase.database.ServerValue.TIMESTAMP});
+ subscribe();
+}
+async function createRoom(){
+ const name=cleanName();if(!name)return say('Isi nama pemain terlebih dahulu.');
+ const id=code(), ref=db.ref('rooms/'+id);
+ await ref.set({admin:uid,createdAt:firebase.database.ServerValue.TIMESTAMP,started:false,players:{[uid]:{name,online:true,joinedAt:Date.now()}},messages:{},state:{positions:{},turnIndex:0}});
+ await enterRoom(id);
+}
+async function joinRoom(){
+ const name=cleanName(),id=$('roomInput').value.trim().toUpperCase();
+ if(!name||!id)return say('Isi nama dan ID Room.');
+ const snap=await db.ref('rooms/'+id).get(),r=snap.val();
+ if(!r)return say('ID Room tidak ditemukan.');
+ if(r.started)return say('Permainan sudah dimulai.');
+ if(Object.keys(r.players||{}).filter(k=>!r.players[k].kicked).length>=8)return say('Room sudah penuh, maksimal 8 pemain.');
+ await db.ref(`rooms/${id}/players/${uid}`).set({name,online:true,joinedAt:Date.now()});
+ await enterRoom(id);
+}
+async function kick(id){if(!isAdmin())return;await db.ref(`rooms/${roomId}/players/${id}`).update({kicked:true,online:false});}
+async function sendChat(input){const text=input.value.trim();if(!text||!roomId)return;await roomRef.child('messages').push({uid,name:roomData.players?.[uid]?.name||'Pemain',text,time:Date.now()});input.value=''}
+async function startGame(){
+ const ps=playerList();if(!isAdmin()||ps.length<2||ps.length>8)return;
+ // Randomized hompimpa-like draw establishes turn order for this first playable version.
+ const order=ps.map(p=>p.id).sort(()=>Math.random()-.5);
+ const positions={};ps.forEach(p=>positions[p.id]=0);
+ await roomRef.update({started:true,state:{order,positions,turnIndex:0,paused:false,lastMessage:'Urutan bermain ditentukan secara acak. Selamat bermain!'}});
+}
+const ladders={3:22,8:30,20:41,27:56,36:44,51:67,71:91,80:100};
+const snakes={17:7,54:34,62:19,64:60,87:24,93:73,95:75,98:79};
+async function rollDice(){
+ const s=roomData.state||{},ps=playerList(),order=s.order||[];
+ if(s.paused||order[s.turnIndex]!==uid||s.winner)return;
+ const d=1+Math.floor(Math.random()*6),positions={...(s.positions||{})};
+ let pos=positions[uid]||0;pos=Math.min(100,pos+d);
+ let note=`${roomData.players[uid].name} mendapat ${d}.`;
+ if(ladders[pos]){note+=` Naik tangga ke ${ladders[pos]}.`;pos=ladders[pos]}
+ else if(snakes[pos]){note+=` Turun ular ke ${snakes[pos]}.`;pos=snakes[pos]}
+ positions[uid]=pos;
+ const winner=pos===100?uid:null,turnIndex=winner?s.turnIndex:(s.turnIndex+1)%order.length;
+ await roomRef.child('state').update({positions,turnIndex,winner,lastMessage:note});
+}
+async function exitRoom(remove=true){
+ if(roomId&&remove){await db.ref(`rooms/${roomId}/players/${uid}`).remove().catch(()=>{})}
+ if(roomRef)roomRef.off();roomId=null;roomRef=null;roomData=null;show('home');
+}
+$('create').onclick=()=>createRoom().catch(e=>say(e.message));
+$('join').onclick=()=>joinRoom().catch(e=>say(e.message));
+$('copyRoom').onclick=()=>navigator.clipboard?.writeText(roomId).then(()=>toast('ID Room disalin')).catch(()=>toast('Salin ID: '+roomId));
+$('start').onclick=()=>startGame().catch(e=>toast(e.message));
+$('leave').onclick=()=>exitRoom();
+$('roll').onclick=()=>rollDice().catch(e=>toast(e.message));
+$('pause').onclick=()=>roomRef.child('state/paused').set(!roomData.state?.paused);
+$('chatForm').onsubmit=e=>{e.preventDefault();sendChat($('chatText'))};
+$('gameChatForm').onsubmit=e=>{e.preventDefault();sendChat($('gameChatText'))};
+auth.signInAnonymously().then(async cred=>{
+ uid=cred.user.uid;$('connection').textContent='Terhubung';
+}).catch(e=>{$('connection').textContent='Gagal terhubung';say('Firebase Auth gagal: '+e.message)});
+window.addEventListener('beforeunload',()=>{if(presenceRef)presenceRef.update({online:false})});
+</script>
+</body>
+</html>
