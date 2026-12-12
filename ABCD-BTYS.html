@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ABCD BTYS</title>
+<style>
+:root{--bg:#090d18;--panel:#121a2b;--line:#26344d;--text:#f4f7ff;--muted:#9eabc2;--red:#ff5268;--blue:#4d9dff;--yellow:#ffd34d;--green:#38d99a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#1c2c4c 0,#090d18 55%);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{padding:22px 16px 10px;text-align:center}h1{margin:0;font-size:clamp(30px,7vw,48px);letter-spacing:3px;font-weight:900;background:linear-gradient(90deg,#fff,#8fc7ff,#b6a2ff);color:transparent;background-clip:text}header p{margin:5px 0;color:var(--muted)}
+main{width:min(100%,900px);margin:auto;padding:12px 14px 35px}.card{background:linear-gradient(145deg,#18243a,#101827);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 15px 40px #0005;margin-bottom:14px}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #34445f;background:#0b1220;color:white;font-size:16px;outline:none}
+button{border:0;border-radius:13px;padding:13px 16px;font-weight:800;font-size:15px;cursor:pointer;color:#08101d;background:linear-gradient(135deg,#8fd1ff,#a8a2ff);box-shadow:0 5px 18px #5e9dff30}
+button:disabled{opacity:.4;cursor:not-allowed}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}.secondary{background:#263650;color:white;box-shadow:none}.danger{background:#8d2e45;color:white;box-shadow:none}.small{font-size:12px;color:var(--muted)}.hidden{display:none!important}
+#status{padding:10px 12px;border-radius:10px;background:#0b1424;color:#b9c8df;font-size:13px;margin-top:12px}
+.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.player{padding:12px;border-radius:12px;background:#0b1424;border:1px solid #293852;font-size:14px;min-width:0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}.red{background:var(--red)}.blue{background:var(--blue)}.yellow{background:var(--yellow)}.green{background:var(--green)}
+.game-grid{display:grid;gap:14px}.center{text-align:center}.big-letter{font-size:clamp(76px,20vw,130px);font-weight:1000;line-height:1.1;background:linear-gradient(135deg,#fff,#8fc7ff);color:transparent;background-clip:text}
+.finger-buttons{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:14px 0}.finger-buttons button{padding:13px 2px;font-size:20px}.finger-buttons button.selected{outline:3px solid #fff;transform:translateY(-3px)}
+.finger-card{display:flex;justify-content:space-between;align-items:center;gap:8px}.finger-count{font-size:30px;font-weight:900}.pill{display:inline-block;padding:5px 9px;border-radius:99px;background:#263650;color:#dce9ff;font-size:12px}
+.timer{font-size:30px;font-weight:900}.notice{padding:12px;border-radius:12px;background:#0b1424;margin:10px 0;line-height:1.5}.score{font-weight:900;color:#9ed0ff}.answer-row{display:flex;gap:8px;margin-top:10px}.answer-row input{flex:1;min-width:0}.answer-row button{white-space:nowrap}
+.vote-box{border:1px solid #6b587f;background:#20182d;padding:12px;border-radius:13px;margin-bottom:14px}.history{max-height:180px;overflow:auto}.history div{padding:7px;border-bottom:1px solid #26344d;font-size:13px}
+footer{text-align:center;color:#77859c;font-size:12px;padding:12px}
+@media(min-width:700px){.game-grid{grid-template-columns:1.1fr .9fr}.players{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>ABCD BTYS</h1><p>Hitung jari, pecahkan teka-teki, dan kumpulkan skor</p></header>
+<main>
+<section id="lobby" class="card">
+<h2>Masuk permainan</h2>
+<label>Nama pemain</label><input id="playerName" maxlength="16" placeholder="Masukkan nama kamu">
+<div class="row" style="margin-top:13px"><button id="createBtn">Buat Room</button><button id="showJoin" class="secondary">Gabung Room</button></div>
+<div id="joinBox" class="hidden"><label>Kode room</label><input id="roomCode" maxlength="6" placeholder="Contoh: A7K2P9" style="text-transform:uppercase"><button id="joinBtn" style="width:100%;margin-top:10px">Gabung</button></div>
+<div id="status">Menghubungkan ke server...</div>
+</section>
+<section id="room" class="card hidden">
+<div class="game-top"><div><h2 style="margin:0">Ruang tunggu</h2><div class="small">Kode room: <b id="roomCodeText"></b></div></div><button id="copyBtn" class="secondary">Salin kode</button></div>
+<div class="players" id="playerList"></div>
+<p class="small">Butuh 2 sampai 4 pemain. Pemilik room bisa memulai permainan.</p>
+<div class="notice"><b>Peraturan sebelum bermain</b><br>Jangan keluar dari tab atau halaman permainan sampai selesai. Setiap perpindahan tab yang terdeteksi akan menambah hitungan pelanggaran dan terlihat oleh semua pemain. Gunakan nama yang sopan dan jangan mengirim jawaban yang sudah pernah dipakai.</div>
+<div class="row"><button id="startBtn">Mulai ABCD</button><button id="leaveBtn" class="secondary">Keluar room</button></div>
+</section>
+<section id="game" class="hidden">
+<div class="game-grid">
+<div class="card center">
+<div class="game-top"><div class="small">ROOM <b id="gameRoomCode"></b></div><span class="pill" id="roundText">Babak 1</span></div>
+<h2 id="phaseTitle">Pilih jumlah jari</h2>
+<p class="small" id="phaseHelp">Semua pemain memilih angka 0 sampai 5. Pilihan akan terlihat oleh semua pemain.</p>
+<div class="finger-buttons" id="fingerButtons">
+<button data-n="0">0</button><button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5</button>
+</div>
+<div id="fingerResults" class="players"></div>
+<div class="notice center hidden" id="letterPanel"><div class="small">HASIL HITUNG JARI</div><div class="big-letter" id="letterResult">A</div><div id="letterFormula" class="small"></div></div>
+<div id="answerPanel" class="hidden">
+<div class="timer" id="timer">01:00</div>
+<div class="notice" id="promptText">Kirim jawaban yang dimulai dengan huruf yang muncul.</div>
+<div class="answer-row"><input id="answerInput" maxlength="50" placeholder="Ketik jawaban kamu"><button id="sendAnswer">Kirim</button></div>
+<div class="small" id="answerStatus"></div>
+</div>
+<div id="resultPanel" class="notice hidden"></div>
+<div id="punishPanel" class="hidden"></div>
+<div id="nextPanel" class="hidden"><button id="nextRoundBtn">Babak berikutnya</button></div>
+</div>
+<div>
+<div class="card">
+<div class="game-top"><h3 style="margin:0">Pemain & skor</h3><span class="pill" id="playerCount">0 pemain</span></div>
+<div class="players" id="gamePlayers"></div>
+</div>
+<div class="vote-box">
+<b>Voting akhiri permainan</b>
+<div class="small" id="voteInfo">Voting selalu tersedia selama permainan berlangsung.</div>
+<div class="row" style="margin-top:9px"><button id="voteEndBtn">Vote akhiri game</button><button id="voteContinueBtn" class="secondary hidden">Vote lanjutkan game</button></div>
+<div class="small" id="voteNames"></div>
+</div>
+<div class="card">
+<h3 style="margin-top:0">Riwayat jawaban</h3><div id="answerHistory" class="history small">Belum ada jawaban.</div>
+</div>
+<div class="card">
+<h3 style="margin-top:0">Anti-curang</h3><div class="small">Jumlah pemain keluar dari tab yang terdeteksi.</div><div id="cheatList" class="players"></div>
+</div>
+<button id="gameLeaveBtn" class="secondary" style="width:100%">Keluar permainan</button>
+</div>
+</div>
+</section>
+</main><footer>ABCD BTYS • Multiplayer online</footer>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyBOmAC8MRJ8QZ4Y-HWNRCz_T73_fq0N-ZA",authDomain:"ular-tangga-online-3283a.firebaseapp.com",databaseURL:"https://ular-tangga-online-3283a-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"ular-tangga-online-3283a",storageBucket:"ular-tangga-online-3283a.firebasestorage.app",messagingSenderId:"912004549369",appId:"1:912004549369:web:4bc39a261e98dfe3dff028"};
+firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.database();
+const colors=["red","blue","yellow","green"];
+let uid=null,roomId=null,roomData=null,roomRef=null,unsubscribe=null,timerLoop=null,lastHidden=false;
+const $=id=>document.getElementById(id);
+function status(t){$("status").textContent=t}
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+auth.signInAnonymously().then(c=>{uid=c.user.uid;status("Terhubung. Kamu bisa membuat room atau bergabung.");}).catch(e=>status("Gagal terhubung: "+e.message));
+$("showJoin").onclick=()=>$("joinBox").classList.toggle("hidden");
+function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function playerName(){return $("playerName").value.trim().slice(0,16)||"Pemain"}
+async function enterRoom(code,create){
+ if(!uid){status("Tunggu sampai terhubung ke server.");return}
+ code=code.toUpperCase();const ref=db.ref("rooms/"+code);
+ try{
+  if(create){const snap=await ref.once("value");if(snap.exists()){status("Kode room bentrok. Coba buat lagi.");return}
+   await ref.set({host:uid,createdAt:Date.now(),status:"waiting",players:{[uid]:{name:playerName(),color:"red",joinedAt:Date.now(),online:true,cheatCount:0,score:0}}});
+  }else{const snap=await ref.once("value");if(!snap.exists()){status("Room tidak ditemukan.");return}
+   const data=snap.val();if(data.status==="playing"){status("Permainan room ini sudah dimulai.");return}
+   const ps=data.players||{},count=Object.keys(ps).length;if(count>=4&&!ps[uid]){status("Room sudah penuh.");return}
+   const color=colors.find(c=>!Object.values(ps).some(p=>p.color===c));
+   if(!ps[uid])await ref.child("players/"+uid).set({name:playerName(),color,joinedAt:Date.now(),online:true,cheatCount:0,score:0});
+  }
+  roomId=code;roomRef=ref;listenRoom();$("lobby").classList.add("hidden");$("room").classList.remove("hidden");$("game").classList.add("hidden");$("roomCodeText").textContent=code;
+ }catch(e){status("Tidak bisa masuk room: "+e.message)}
+}
+$("createBtn").onclick=()=>enterRoom(makeCode(),true);
+$("joinBtn").onclick=()=>{const c=$("roomCode").value.trim();if(c.length<4){status("Masukkan kode room yang benar.");return}enterRoom(c,false)};
+function listenRoom(){
+ if(unsubscribe)roomRef.off("value",unsubscribe);
+ unsubscribe=s=>{if(!s.exists()){exitLocal();return}roomData=s.val();renderRoom();if(roomData.status==="playing")showGame();if(roomData.status==="ended")showEnded()};
+ roomRef.on("value",unsubscribe);
+}
+function renderRoom(){
+ const ps=Object.entries(roomData.players||{});
+ $("playerList").innerHTML=ps.map(([id,p])=>`<div class="player"><span class="dot ${p.color}"></span>${safe(p.name)} ${id===roomData.host?"👑":""} ${id===uid?"(Kamu)":""}</div>`).join("");
+ $("startBtn").disabled=uid!==roomData.host||ps.length<2;
+}
+$("copyBtn").onclick=()=>navigator.clipboard?.writeText(roomId).then(()=>alert("Kode room disalin: "+roomId)).catch(()=>alert("Kode room: "+roomId));
+$("startBtn").onclick=async()=>{if(uid!==roomData.host)return;const ps=Object.keys(roomData.players||{});if(ps.length<2)return;
+ await roomRef.update({status:"playing",game:{round:1,phase:"fingers",fingers:{},answers:{},usedAnswers:{},votesEnd:{},votesContinue:{},startedAt:Date.now(),punishDone:{}}});
+};
+function showGame(){$("room").classList.add("hidden");$("game").classList.remove("hidden");$("gameRoomCode").textContent=roomId;renderGame()}
+function game(){return roomData?.game||{}}
+function playerEntries(){return Object.entries(roomData?.players||{})}
+function renderGame(){
+ const g=game(),ps=playerEntries();$("roundText").textContent="Babak "+(g.round||1);$("playerCount").textContent=ps.length+" pemain";
+ $("gamePlayers").innerHTML=ps.map(([id,p])=>`<div class="player"><span class="dot ${p.color}"></span>${safe(p.name)}<br><span class="score">${p.score||0} poin</span><br><span class="small">Pelanggaran tab: ${p.cheatCount||0}</span></div>`).join("");
+ $("cheatList").innerHTML=ps.map(([id,p])=>`<div class="player">${safe(p.name)}<br><b>${p.cheatCount||0} kali</b> ${p.cheatCount>0?'<span class="pill">CURANG</span>':'<span class="pill">AMAN</span>'}</div>`).join("");
+ const f=g.fingers||{},allChosen=ps.every(([id])=>Number.isInteger(f[id]));
+ $("fingerResults").innerHTML=ps.map(([id,p])=>`<div class="player"><b>${safe(p.name)}${id===uid?" (Kamu)":""}</b><br><span class="finger-count">${Number.isInteger(f[id])?f[id]+" jari":"Belum memilih"}</span></div>`).join("");
+ $("fingerButtons").classList.toggle("hidden",g.phase!=="fingers");
+ $("fingerButtons").querySelectorAll("button").forEach(b=>{b.classList.toggle("selected",f[uid]===Number(b.dataset.n));b.disabled=g.phase!=="fingers"||Number.isInteger(f[uid])});
+ $("letterPanel").classList.toggle("hidden",!g.letter);
+ if(g.letter){$("letterResult").textContent=g.letter;$("letterFormula").textContent="Jumlah jari: "+g.fingerTotal+" • Semua pemain mendapat huruf yang sama."}
+ $("answerPanel").classList.toggle("hidden",g.phase!=="answer");
+ $("resultPanel").classList.toggle("hidden",g.phase!=="results"&&g.phase!=="punish"&&g.phase!=="ended");
+ $("punishPanel").classList.toggle("hidden",g.phase!=="punish");
+ $("nextPanel").classList.toggle("hidden",g.phase!=="next");
+ $("phaseTitle").textContent=({fingers:"Pilih jumlah jari",answer:"Waktu menjawab",results:"Hasil babak",punish:"Giliran hukuman",next:"Babak selesai",ended:"Permainan berakhir"})[g.phase]||"ABCD";
+ $("phaseHelp").textContent=g.phase==="fingers"?"Semua pemain memilih angka 0 sampai 5. Pilihan terlihat oleh semua pemain.":"Semua pemain melihat hasil dan status babak yang sama.";
+ if(g.phase==="answer"){$("promptText").textContent="Kirim satu jawaban yang dimulai dengan huruf "+g.letter+". Waktu berpikir 1 menit.";$("answerInput").disabled=!!g.answers?.[uid];$("sendAnswer").disabled=!!g.answers?.[uid];$("answerStatus").textContent=g.answers?.[uid]?"Jawaban kamu sudah dikirim.":""}
+ renderHistory();renderVotes();renderPhaseText();startTimer();
+}
+function renderHistory(){
+ const used=game().usedAnswers||{},items=Object.entries(used).reverse();
+ $("answerHistory").innerHTML=items.length?items.map(([key,v])=>`<div><b>${safe(v.text)}</b> • ${safe(v.name)}<br><span class="small">Babak ${v.round}</span></div>`).join(""):"Belum ada jawaban.";
+}
+function renderVotes(){
+ const g=game(),ps=playerEntries(),end=g.votesEnd||{},cont=g.votesContinue||{},endIds=Object.keys(end),contIds=Object.keys(cont),majority=Math.floor(ps.length/2)+1;
+ $("voteInfo").textContent=`Setuju akhiri: ${endIds.length}/${ps.length}. Setuju lanjutkan: ${contIds.length}/${ps.length}.`;
+ $("voteNames").textContent=endIds.length?"Memvoting akhiri game: "+endIds.map(id=>roomData.players[id]?.name||"Pemain").join(", "):"Belum ada vote akhiri.";
+ $("voteEndBtn").disabled=!!end[uid]||!!cont[uid]||g.phase==="ended";
+ $("voteContinueBtn").classList.toggle("hidden",endIds.length===0||!!end[uid]||!!cont[uid]);
+ $("voteContinueBtn").disabled=g.phase==="ended";
+}
+function renderPhaseText(){
+ const g=game(),ps=playerEntries(),ans=g.answers||{};
+ if(g.phase==="results"||g.phase==="punish"||g.phase==="next"){
+  const good=Object.entries(ans).filter(([id,a])=>a.correct),bad=ps.filter(([id])=>!ans[id]?.correct);
+  $("resultPanel").innerHTML=`<b>Hasil babak ${g.round}</b><br>Benar: ${good.map(([id])=>safe(roomData.players[id]?.name)).join(", ")||"Belum ada"}<br>Belum benar atau terlambat: ${bad.map(([id,p])=>safe(p.name)).join(", ")||"Tidak ada"}<br><span class="small">Jawaban yang sudah dipakai akan terkunci untuk babak berikutnya.</span>`;
+ }
+ if(g.phase==="punish"){
+  const winners=Object.keys(ans).filter(id=>ans[id].correct),losers=ps.map(([id])=>id).filter(id=>!ans[id]?.correct),queue=g.punishQueue||[];
+  const current=queue[g.punishTurn||0];
+  if(!winners.length||!losers.length){$("punishPanel").innerHTML="Tidak ada hukuman pada babak ini. Lanjut ke babak berikutnya.";return}
+  if(!current){$("punishPanel").innerHTML="Semua giliran hukuman selesai. Tekan Babak berikutnya.";return}
+  const [winner,target]=current,done=g.punishDone||{},key=winner+"_"+target;
+  if(winner===uid&&!done[key])$("punishPanel").innerHTML=`Giliran kamu menghukum ${safe(roomData.players[target]?.name)}.<br><button style="margin-top:10px" id="sendVibrate">Kirim getaran kuat</button><div class="small">Getaran berlangsung hingga 5 detik jika perangkat mendukung.</div>`;
+  else $("punishPanel").innerHTML=`Giliran ${safe(roomData.players[winner]?.name)} mengirim getaran kepada ${safe(roomData.players[target]?.name)}.${done[key]?" Hukuman selesai.":""}`;
+  const btn=$("sendVibrate");if(btn)btn.onclick=sendVibration;
+ }
+}
+async function chooseFinger(n){
+ const g=game();if(g.phase!=="fingers"||Number.isInteger(g.fingers?.[uid]))return;
+ await roomRef.child("game/fingers/"+uid).set(n);
+}
+$("fingerButtons").querySelectorAll("button").forEach(b=>b.onclick=()=>chooseFinger(Number(b.dataset.n)));
+async function resolveFingers(){
+ const g=game(),ps=playerEntries(),f=g.fingers||{};if(g.phase!=="fingers"||!ps.every(([id])=>Number.isInteger(f[id])))return;
+ const total=ps.reduce((sum,[id])=>sum+f[id],0),letter=String.fromCharCode(65+(total%26));
+ await roomRef.child("game").transaction(cur=>{if(!cur||cur.phase!=="fingers")return;const p=Object.keys(roomData.players||{});if(!p.every(id=>Number.isInteger(cur.fingers?.[id])))return;const t=p.reduce((s,id)=>s+cur.fingers[id],0);cur.fingerTotal=t;cur.letter=String.fromCharCode(65+(t%26));cur.phase="answer";cur.answerEndsAt=Date.now()+60000;cur.answers={};return cur});
+}
+async function submitAnswer(){
+ const text=$("answerInput").value.trim();if(!text)return;const g=game();if(g.phase!=="answer"||g.answers?.[uid])return;
+ const normalized=text.toLocaleLowerCase("id-ID"),key=normalized.replace(/\s+/g," ");
+ const used=g.usedAnswers||{},prior=used[key];
+ if(prior){$("answerStatus").textContent=`SUDAH DIJAWAB OLEH ${prior.id===uid?"Kamu":prior.name} di babak sebelumnya ${prior.round}.`;return}
+ const correct=text[0].toUpperCase()===g.letter;
+ const answer={text,correct,at:Date.now()};
+ await roomRef.child("game").transaction(cur=>{
+  if(!cur||cur.phase!=="answer"||cur.answers?.[uid])return;
+  const k=text.trim().toLocaleLowerCase("id-ID").replace(/\s+/g," ");
+  if(cur.usedAnswers?.[k])return;
+  cur.answers=cur.answers||{};cur.answers[uid]=answer;
+  cur.usedAnswers=cur.usedAnswers||{};cur.usedAnswers[k]={text,id:uid,name:roomData.players[uid]?.name||"Pemain",round:cur.round};
+  return cur;
+ });
+ $("answerInput").value="";
+}
+$("sendAnswer").onclick=submitAnswer;
+$("answerInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitAnswer()});
+function startTimer(){
+ clearInterval(timerLoop);if(game().phase!=="answer"){$("timer").textContent="01:00";return}
+ const tick=async()=>{const left=Math.max(0,Math.ceil((game().answerEndsAt-Date.now())/1000));$("timer").textContent="00:"+String(left).padStart(2,"0");if(left<=0){clearInterval(timerLoop);await finishAnswers()}};
+ tick();timerLoop=setInterval(tick,500);
+}
+async function finishAnswers(){
+ await roomRef.child("game").transaction(cur=>{
+  if(!cur||cur.phase!=="answer")return;
+  const ps=Object.keys(roomData.players||{}),ans=cur.answers||{};
+  const winners=ps.filter(id=>ans[id]?.correct),losers=ps.filter(id=>!ans[id]?.correct);
+  ps.forEach(id=>{if(ans[id]?.correct)roomData.players[id].score=(roomData.players[id].score||0)+1});
+  const queue=[];winners.forEach(w=>losers.forEach(l=>queue.push([w,l])));
+  cur.phase=queue.length?"punish":"next";cur.punishQueue=queue;cur.punishTurn=0;cur.punishDone={};cur.finishedAt=Date.now();return cur;
+ });
+}
+async function sendVibration(){
+ const g=game(),pair=(g.punishQueue||[])[g.punishTurn||0];if(!pair||pair[0]!==uid)return;
+ const [winner,target]=pair,key=winner+"_"+target;
+ if(navigator.vibrate)navigator.vibrate([500,150,500,150,500,150,500,150,500]);
+ await roomRef.child("game/punishDone/"+key).set(true);
+ const next=(g.punishTurn||0)+1;
+ if(next>=(g.punishQueue||[]).length)await roomRef.child("game/phase").set("next");
+ else await roomRef.child("game/punishTurn").set(next);
+}
+$("nextRoundBtn").onclick=async()=>{
+ if(!roomRef)return;
+ await roomRef.child("game").transaction(cur=>{if(!cur||cur.phase!=="next")return;cur.round=(cur.round||1)+1;cur.phase="fingers";cur.fingers={};cur.answers={};cur.letter=null;cur.fingerTotal=null;cur.answerEndsAt=null;cur.punishQueue=[];cur.punishTurn=0;cur.punishDone={};cur.votesEnd={};cur.votesContinue={};return cur});
+};
+$("voteEndBtn").onclick=async()=>{
+ const g=game();await roomRef.child("game/votesEnd/"+uid).set(true);
+ const ps=playerEntries().length,majority=Math.floor(ps/2)+1;
+ const snap=await roomRef.child("game/votesEnd").once("value");
+ if(Object.keys(snap.val()||{}).length>=majority){await roomRef.update({status:"ended","game/phase":"ended"});alert("Voting disetujui. Permainan berakhir.");}
+};
+$("voteContinueBtn").onclick=async()=>{
+ await roomRef.child("game/votesContinue/"+uid).set(true);
+ const ps=playerEntries().length,majority=Math.floor(ps/2)+1;
+ const snap=await roomRef.child("game/votesContinue").once("value");
+ if(Object.keys(snap.val()||{}).length>=majority){await roomRef.child("game/votesEnd").remove();await roomRef.child("game/votesContinue").remove();alert("Mayoritas memilih melanjutkan permainan.");}
+};
+function showEnded(){
+ clearInterval(timerLoop);$("game").classList.remove("hidden");$("room").classList.add("hidden");
+ $("phaseTitle").textContent="Permainan berakhir";$("phaseHelp").textContent="Room ini selesai. Semua pemain bisa keluar dan membuat room baru.";
+ $("fingerButtons").classList.add("hidden");$("answerPanel").classList.add("hidden");$("letterPanel").classList.add("hidden");$("punishPanel").classList.add("hidden");$("nextPanel").classList.add("hidden");
+}
+document.addEventListener("visibilitychange",async()=>{
+ if(document.hidden&&roomRef&&roomData?.status==="playing"&&!lastHidden){lastHidden=true;await roomRef.child("players/"+uid+"/cheatCount").transaction(v=>(v||0)+1);await roomRef.child("players/"+uid+"/lastTabExitAt").set(Date.now());}
+ if(!document.hidden)lastHidden=false;
+});
+window.addEventListener("pagehide",()=>{if(roomRef&&roomData?.status==="playing")roomRef.child("players/"+uid+"/leftPageAt").set(Date.now())});
+$("leaveBtn").onclick=$("gameLeaveBtn").onclick=leaveRoom;
+async function leaveRoom(){
+ if(roomRef&&uid){try{await roomRef.child("players/"+uid+"/online").set(false);const s=await roomRef.once("value");if(s.exists()&&s.val().host===uid){const ids=Object.keys(s.val().players||{}).filter(id=>id!==uid);if(ids.length)await roomRef.update({host:ids[0]});else await roomRef.remove()}}catch(e){}}
+ exitLocal();
+}
+function exitLocal(){if(roomRef&&unsubscribe)roomRef.off("value",unsubscribe);clearInterval(timerLoop);roomId=null;roomRef=null;roomData=null;unsubscribe=null;$("game").classList.add("hidden");$("room").classList.add("hidden");$("lobby").classList.remove("hidden");status("Kamu sudah keluar. Buat atau gabung room lagi.")}
+</script>
+</body></html>
