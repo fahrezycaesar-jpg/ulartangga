@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUDO BTYS</title>
+<style>
+:root{--bg:#090d18;--panel:#121a2b;--line:#26344d;--text:#f4f7ff;--muted:#9eabc2;--red:#ff5268;--blue:#4d9dff;--yellow:#ffd34d;--green:#38d99a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#1c2c4c 0,#090d18 55%);color:var(--text);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+header{padding:22px 16px 10px;text-align:center}h1{margin:0;font-size:clamp(30px,7vw,48px);letter-spacing:3px;font-weight:900;background:linear-gradient(90deg,#fff,#8fc7ff,#b6a2ff);color:transparent;background-clip:text}header p{margin:5px 0;color:var(--muted)}
+main{width:min(100%,850px);margin:auto;padding:12px 14px 35px}.card{background:linear-gradient(145deg,#18243a,#101827);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 15px 40px #0005;margin-bottom:14px}
+label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #34445f;background:#0b1220;color:white;font-size:16px;outline:none}
+button{border:0;border-radius:13px;padding:13px 16px;font-weight:800;font-size:15px;cursor:pointer;color:#08101d;background:linear-gradient(135deg,#8fd1ff,#a8a2ff);box-shadow:0 5px 18px #5e9dff30}
+button:disabled{opacity:.4;cursor:not-allowed}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}.secondary{background:#263650;color:white;box-shadow:none}.small{font-size:12px;color:var(--muted)}.hidden{display:none!important}
+#status{padding:10px 12px;border-radius:10px;background:#0b1424;color:#b9c8df;font-size:13px;margin-top:12px}
+.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.player{padding:10px;border-radius:12px;background:#0b1424;border:1px solid #293852;font-size:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}.red{background:var(--red)}.blue{background:var(--blue)}.yellow{background:var(--yellow)}.green{background:var(--green)}
+#game{display:grid;grid-template-columns:1fr;gap:14px}.game-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#board-wrap{padding:10px;border-radius:22px;background:linear-gradient(145deg,#263955,#101827);box-shadow:inset 0 2px 8px #fff2,0 18px 35px #0008}
+#board{aspect-ratio:1;display:grid;grid-template-columns:repeat(15,1fr);grid-template-rows:repeat(15,1fr);gap:2px;padding:5px;border-radius:13px;background:#080e19;transform:perspective(900px) rotateX(3deg);transform-style:preserve-3d}
+.cell{border-radius:3px;background:#1b2940;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0}
+.cell.path{background:#dce7f5;box-shadow:inset 0 1px 2px #fff,0 2px 0 #8798ad}.cell.safe:after{content:"★";color:#6a7c96;font-size:clamp(6px,1.7vw,13px)}
+.cell.home-red{background:#873448}.cell.home-blue{background:#285c96}.cell.home-yellow{background:#8c7425}.cell.home-green{background:#216b53}
+.token{width:82%;height:82%;border-radius:50%;border:2px solid #fff9;box-shadow:0 3px 0 #0007,0 0 7px #fff8;z-index:2;animation:pop .25s ease-out;cursor:pointer}
+.token.red{background:radial-gradient(circle at 30% 25%,#ffb2ba,#ed334f 55%,#8c1025)}.token.blue{background:radial-gradient(circle at 30% 25%,#b5ddff,#2886f5 55%,#12417d)}.token.yellow{background:radial-gradient(circle at 30% 25%,#fff2a7,#f4bf22 55%,#87600b)}.token.green{background:radial-gradient(circle at 30% 25%,#b4ffe2,#21c88b 55%,#08744c)}
+@keyframes pop{from{transform:scale(.2) translateY(-8px)}to{transform:scale(1)}}
+.dice{width:68px;height:68px;border-radius:15px;background:linear-gradient(145deg,#fff,#cbd7e8);color:#142238;display:grid;place-items:center;font-size:43px;font-weight:900;box-shadow:0 7px 0 #718198,0 12px 20px #0006;transform:rotate(-5deg);transition:transform .5s}
+.dice.rolling{animation:roll .65s ease-in-out}@keyframes roll{0%{transform:rotate(0) scale(1)}35%{transform:rotate(180deg) scale(.8)}70%{transform:rotate(360deg) scale(1.1)}100%{transform:rotate(720deg) scale(1)}}
+.dice-area{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.turn{font-weight:800}.muted{color:var(--muted)}footer{text-align:center;color:#77859c;font-size:12px;padding:12px}
+@media(min-width:700px){#game{grid-template-columns:1.2fr .8fr;align-items:start}.players{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header><h1>LUDO BTYS</h1><p>Main Ludo online bareng teman</p></header>
+<main>
+<section id="lobby" class="card">
+  <h2>Masuk permainan</h2>
+  <label>Nama pemain</label><input id="playerName" maxlength="16" placeholder="Masukkan nama kamu">
+  <div class="row" style="margin-top:13px"><button id="createBtn">Buat Room</button><button id="showJoin" class="secondary">Gabung Room</button></div>
+  <div id="joinBox" class="hidden"><label>Kode room</label><input id="roomCode" maxlength="6" placeholder="Contoh: A7K2P9" style="text-transform:uppercase"><button id="joinBtn" style="width:100%;margin-top:10px">Gabung</button></div>
+  <div id="status">Menghubungkan ke server...</div>
+</section>
+<section id="room" class="card hidden">
+  <div class="game-top"><div><h2 style="margin:0">Ruang tunggu</h2><div class="small">Kode room: <b id="roomCodeText"></b></div></div><button id="copyBtn" class="secondary">Salin kode</button></div>
+  <div class="players" id="playerList"></div>
+  <p class="small">Butuh 2 sampai 4 pemain. Pemilik room bisa memulai permainan.</p>
+  <div class="row"><button id="startBtn">Mulai Ludo</button><button id="leaveBtn" class="secondary">Keluar room</button></div>
+</section>
+<section id="game" class="hidden">
+  <div id="board-wrap"><div id="board"></div></div>
+  <div class="card">
+    <div class="game-top"><div><div class="small">ROOM <b id="gameRoomCode"></b></div><div class="turn" id="turnText">Menunggu giliran...</div></div><div class="dice" id="dice">⚄</div></div>
+    <div class="dice-area" style="margin-top:18px"><button id="rollBtn">LEMPAR DADU</button><span class="small" id="diceInfo">Tekan tombol saat giliranmu.</span></div>
+    <div class="players" id="gamePlayers"></div>
+    <p class="small">Pilih pion milikmu setelah dadu keluar. Angka 6 untuk mengeluarkan pion dari markas.</p>
+    <button id="gameLeaveBtn" class="secondary" style="width:100%">Keluar permainan</button>
+  </div>
+</section>
+</main><footer>LUDO BTYS • Multiplayer online</footer>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyBOmAC8MRJ8QZ4Y-HWNRCz_T73_fq0N-ZA",authDomain:"ular-tangga-online-3283a.firebaseapp.com",databaseURL:"https://ular-tangga-online-3283a-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"ular-tangga-online-3283a",storageBucket:"ular-tangga-online-3283a.firebasestorage.app",messagingSenderId:"912004549369",appId:"1:912004549369:web:4bc39a261e98dfe3dff028"};
+firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.database();
+const colors=["red","blue","yellow","green"],names=["Merah","Biru","Kuning","Hijau"];
+let uid=null,roomId=null,roomData=null,roomRef=null,unsubscribe=null,rolling=false;
+const $=id=>document.getElementById(id);
+function status(t){$("status").textContent=t}
+auth.signInAnonymously().then(c=>{uid=c.user.uid;status("Terhubung. Kamu bisa membuat room atau bergabung.");}).catch(e=>status("Gagal terhubung: "+e.message));
+$("showJoin").onclick=()=>$("joinBox").classList.toggle("hidden");
+function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function playerName(){return $("playerName").value.trim().slice(0,16)||"Pemain"}
+async function enterRoom(code,create){
+ if(!uid){status("Tunggu sampai terhubung ke server.");return}
+ code=code.toUpperCase();
+ const ref=db.ref("rooms/"+code);
+ try{
+  if(create){
+   const snap=await ref.once("value");if(snap.exists()){status("Kode room bentrok. Coba buat lagi.");return}
+   await ref.set({host:uid,createdAt:Date.now(),status:"waiting",players:{[uid]:{name:playerName(),color:"red",joinedAt:Date.now(),online:true}}});
+  }else{
+   const snap=await ref.once("value");if(!snap.exists()){status("Room tidak ditemukan.");return}
+   const data=snap.val();if(data.status==="playing"){status("Permainan room ini sudah dimulai.");return}
+   const count=Object.keys(data.players||{}).length;if(count>=4&&!data.players[uid]){status("Room sudah penuh.");return}
+   const color=colors.find(c=>!Object.values(data.players||{}).some(p=>p.color===c));
+   if(!data.players[uid])await ref.child("players/"+uid).set({name:playerName(),color,joinedAt:Date.now(),online:true});
+  }
+  roomId=code;roomRef=ref;listenRoom();$("lobby").classList.add("hidden");$("room").classList.remove("hidden");$("game").classList.add("hidden");$("roomCodeText").textContent=code;
+ }catch(e){status("Tidak bisa masuk room: "+e.message)}
+}
+$("createBtn").onclick=()=>enterRoom(makeCode(),true);
+$("joinBtn").onclick=()=>{const c=$("roomCode").value.trim();if(c.length<4){status("Masukkan kode room yang benar.");return}enterRoom(c,false)};
+function listenRoom(){if(unsubscribe)roomRef.off("value",unsubscribe);unsubscribe=s=>{if(!s.exists()){exitLocal();return}roomData=s.val();renderRoom();if(roomData.status==="playing")showGame()};roomRef.on("value",unsubscribe)}
+function renderRoom(){
+ const ps=Object.entries(roomData.players||{});$("playerList").innerHTML=ps.map(([id,p])=>`<div class="player"><span class="dot ${p.color}"></span>${escapeHtml(p.name)} ${id===roomData.host?"👑":""} ${id===uid?"(Kamu)":""}</div>`).join("");
+ $("startBtn").disabled=uid!==roomData.host||ps.length<2;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+$("copyBtn").onclick=()=>navigator.clipboard?.writeText(roomId).then(()=>alert("Kode room disalin: "+roomId)).catch(()=>alert("Kode room: "+roomId));
+$("startBtn").onclick=async()=>{if(uid!==roomData.host)return;const ps=Object.keys(roomData.players||{});if(ps.length<2)return;
+ const positions={};ps.forEach(id=>positions[id]=[-1,-1,-1,-1]);
+ await roomRef.update({status:"playing",game:{order:ps,turn:0,dice:0,rolled:false,positions,winner:null,updatedAt:Date.now()}});
+};
+function showGame(){$("room").classList.add("hidden");$("game").classList.remove("hidden");$("gameRoomCode").textContent=roomId;renderGame()}
+const path=[];for(let c=1;c<=5;c++)path.push([6,c]);for(let r=5;r>=0;r--)path.push([r,6]);for(let c=7;c<=8;c++)path.push([0,c]);for(let r=1;r<=5;r++)path.push([r,8]);for(let c=9;c<=14;c++)path.push([6,c]);for(let r=7;r<=8;r++)path.push([r,14]);for(let c=13;c>=9;c--)path.push([8,c]);for(let r=9;r<=14;r++)path.push([r,8]);for(let c=7;c>=6;c--)path.push([14,c]);for(let r=13;r>=9;r--)path.push([r,6]);for(let c=5;c>=0;c--)path.push([8,c]);for(let r=7;r>=6;r--)path.push([r,0]);
+const starts={red:0,blue:13,yellow:26,green:39};
+function cellKey(r,c){return r+"-"+c}
+function renderGame(){
+ const board=$("board");board.innerHTML="";const pathSet=new Set(path.map(p=>cellKey(...p)));
+ for(let r=0;r<15;r++)for(let c=0;c<15;c++){
+  const el=document.createElement("div");el.className="cell";const k=cellKey(r,c);
+  if(pathSet.has(k)){el.classList.add("path");if([[6,1],[1,8],[8,13],[13,6],[6,8],[8,6]].some(p=>cellKey(...p)===k))el.classList.add("safe")}
+  if(r<6&&c<6)el.classList.add("home-red");else if(r<6&&c>8)el.classList.add("home-blue");else if(r>8&&c>8)el.classList.add("home-yellow");else if(r>8&&c<6)el.classList.add("home-green");
+  el.id="cell-"+k;board.appendChild(el)
+ }
+ // mark home-base pockets
+ [[1,1,"red"],[1,10,"blue"],[10,10,"yellow"],[10,1,"green"]].forEach(([r,c,col])=>{for(let y=0;y<4;y++)for(let x=0;x<4;x++){const box=document.createElement("div");box.style.cssText=`position:absolute;left:${c*100/15}%;top:${r*100/15}%;width:26.66%;height:26.66%;pointer-events:none`; }});
+ updateTokens();updateGameInfo();
+}
+function updateTokens(){
+ if(!roomData?.game)return;document.querySelectorAll(".token").forEach(x=>x.remove());
+ const g=roomData.game;
+ Object.entries(roomData.players||{}).forEach(([id,p])=>(g.positions?.[id]||[-1,-1,-1,-1]).forEach((pos,i)=>{
+  let coord;if(pos<0){const base={red:[2,2],blue:[2,11],yellow:[11,11],green:[11,2]}[p.color];coord=[base[0]+(i>>1),base[1]+(i%2)]}else coord=path[(starts[p.color]+pos)%52];
+  const target=$("cell-"+cellKey(...coord));if(!target)return;const t=document.createElement("div");t.className="token "+p.color;t.title=p.name+" • pion "+(i+1);t.onclick=()=>moveToken(id,i);target.appendChild(t);
+ }));
+}
+function updateGameInfo(){
+ const g=roomData.game;if(!g)return;const id=g.order[g.turn],p=roomData.players[id];$("turnText").textContent=g.winner?"🏆 "+roomData.players[g.winner].name+" menang!":"Giliran: "+(p?.name||"Pemain");$("rollBtn").disabled=id!==uid||g.rolled||!!g.winner;$("diceInfo").textContent=g.rolled?"Pilih salah satu pionmu.":"Tunggu giliranmu untuk melempar dadu.";
+ $("gamePlayers").innerHTML=g.order.map(pid=>{const pl=roomData.players[pid];return `<div class="player"><span class="dot ${pl.color}"></span>${escapeHtml(pl.name)}${pid===id?" • giliran":""}</div>`}).join("");
+}
+$("rollBtn").onclick=async()=>{if(rolling||!roomData?.game)return;const g=roomData.game;if(g.order[g.turn]!==uid||g.rolled)return;rolling=true;$("rollBtn").disabled=true;$("dice").classList.add("rolling");const n=1+Math.floor(Math.random()*6);setTimeout(async()=>{$("dice").classList.remove("rolling");$("dice").textContent=["","⚀","⚁","⚂","⚃","⚄","⚅"][n];$("diceInfo").textContent="Dadu menunjukkan "+n;await roomRef.child("game").transaction(cur=>{if(!cur||cur.order[cur.turn]!==uid||cur.rolled)return;cur.dice=n;cur.rolled=true;return cur});rolling=false},650)};
+async function moveToken(id,index){
+ const g=roomData?.game;if(id!==uid||!g||g.order[g.turn]!==uid||!g.rolled)return;
+ const n=g.dice,arr=g.positions[uid]||[-1,-1,-1,-1],old=arr[index];if(old<0&&n!==6)return;if(old>=0&&old+n>51)return;
+ await roomRef.child("game").transaction(cur=>{if(!cur||cur.order[cur.turn]!==uid||!cur.rolled)return;const pos=cur.positions[uid]||[-1,-1,-1,-1];if(pos[index]!==old)return;pos[index]=old<0?0:old+n;cur.positions[uid]=pos;cur.rolled=false;cur.dice=0;if(n!==6)cur.turn=(cur.turn+1)%cur.order.length;cur.updatedAt=Date.now();return cur});
+}
+$("leaveBtn").onclick=$("gameLeaveBtn").onclick=leaveRoom;
+async function leaveRoom(){if(roomRef&&uid){try{await roomRef.child("players/"+uid).remove();const s=await roomRef.once("value");if(s.exists()&&s.val().host===uid){const ids=Object.keys(s.val().players||{});if(ids.length)await roomRef.update({host:ids[0]});else await roomRef.remove()}}catch(e){}}exitLocal()}
+function exitLocal(){if(roomRef&&unsubscribe)roomRef.off("value",unsubscribe);roomId=null;roomRef=null;roomData=null;unsubscribe=null;$("game").classList.add("hidden");$("room").classList.add("hidden");$("lobby").classList.remove("hidden");status("Kamu sudah keluar. Buat atau gabung room lagi.")}
+</script>
+</body></html>
